@@ -110,7 +110,7 @@ class ZzzImagePlugin(Star):
         """当用户要求画一张图、生成图片、 visualized/出图时使用。
 
         Args:
-            prompt: 画面描述，包含主体、风格、构图、光影等。
+            prompt(string): 画面描述，包含主体、风格、构图、光影等。
         """
         try:
             path = await self.generate(prompt)
