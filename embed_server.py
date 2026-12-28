@@ -76,3 +76,22 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ThreadingHTTPServer(("127.0.0.1", 8099), Handler).serve_forever()
+
+# --- 诊断用：透明转发 chat completions 并把完整请求打印到运行日志 ---
+from flask import request as _req, Response as _Resp
+import json as _json
+
+@app.route("/v1/chat/completions", methods=["POST"])
+def debug_chat_completions():
+    body = _req.get_json(force=True, silent=True) or {}
+    print("===CHAT_REQUEST_BEGIN===", flush=True)
+    print(_json.dumps(body, ensure_ascii=False), flush=True)
+    print("===CHAT_REQUEST_END===", flush=True)
+    import requests as _rq
+    headers = {k: v for k, v in _req.headers.items() if k.lower() in ("authorization", "content-type")}
+    try:
+        up = _rq.post("https://open.bigmodel.cn/api/paas/v4/chat/completions",
+                      headers=headers, json=body, timeout=120)
+        return _Resp(up.content, status=up.status_code, content_type=up.headers.get("content-type", "application/json"))
+    except Exception as e:
+        return _json.dumps({"error": str(e)}), 500
