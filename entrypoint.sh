@@ -5,6 +5,30 @@ if [ -n "$ASTRBOT_CONFIG_B64" ]; then
   printf '%s' "$ASTRBOT_CONFIG_B64" | base64 -d > /AstrBot/data/cmd_config.json
   echo "[vexlo] restored cmd_config.json from env"
 fi
+
+# 导出智谱 key 给生图插件（从配置读取，不写入公开仓库）
+python3 - <<'PY' >/tmp/vexlo_env_export.sh 2>/dev/null || true
+import json
+try:
+    d = json.load(open('/AstrBot/data/cmd_config.json', encoding='utf-8'))
+    for s in d.get('provider_sources', []):
+        if s.get('id') == 'zhipu':
+            k = s.get('key', [])
+            key = k[0] if isinstance(k, list) and k else (k if isinstance(k, str) else '')
+            if key:
+                print("export ZHIPU_API_KEY='%s'" % key)
+            break
+except Exception:
+    pass
+PY
+if [ -f /tmp/vexlo_env_export.sh ]; then
+  source /tmp/vexlo_env_export.sh
+fi
+
+# 启动轻量本地 Embedding 服务（供原生知识库使用）
+nohup python3 /vexlo_embed_server.py >/tmp/vexlo_embed.log 2>&1 &
+echo "[vexlo] local embedding server started"
+
 # AstrBot 4.x 主对话人格存于 SQLite personas 表；用配置中的 system_prompt 预置 default 人格
 python3 - <<'PY'
 import json, sqlite3, datetime, os
@@ -27,7 +51,7 @@ conn.execute('''CREATE TABLE IF NOT EXISTS personas (
   sort_order INTEGER DEFAULT 0,
   created_at DATETIME, updated_at DATETIME
 )''')
-now = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S.%f')
+now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f')
 conn.execute('''INSERT INTO personas (persona_id, system_prompt, created_at, updated_at)
  VALUES ('default', ?, ?, ?)
  ON CONFLICT(persona_id) DO UPDATE SET
@@ -36,5 +60,6 @@ conn.commit()
 conn.close()
 print('[vexlo] seeded default persona, len=%d' % len(prompt))
 PY
+
 cd /AstrBot
 exec python main.py
