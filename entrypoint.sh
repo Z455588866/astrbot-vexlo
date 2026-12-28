@@ -61,5 +61,15 @@ conn.close()
 print('[vexlo] seeded default persona, len=%d' % len(prompt))
 PY
 
+# 预热 jieba 词典，避免启动后首次分词阻塞事件循环导致 QQ 登录超时
+python3 - <<'PY' || true
+try:
+    import jieba
+    jieba.initialize()
+    print("[vexlo] jieba prewarmed")
+except Exception as e:
+    print("[vexlo] jieba prewarm skipped:", e)
+PY
+
 cd /AstrBot
 exec python main.py
