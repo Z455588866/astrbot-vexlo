@@ -1,0 +1,6 @@
+name: astrbot_plugin_zzz_voice
+display_name: Zzz 小猫咪异步语音
+desc: 先发文字，再后台合成并补发病娇语音，不再阻塞文字回复
+version: 1.0.0
+author: vexlo-deploy
+astrbot_version: ">=4.26"
