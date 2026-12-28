@@ -6,6 +6,7 @@ ENV TZ=Asia/Shanghai
 RUN rm -rf /AstrBot/astrbot/builtin_stars/astrbot/skills
 
 COPY plugins/ /AstrBot/data/plugins/
+COPY embed_server.py /vexlo_embed_server.py
 COPY entrypoint.sh /vexlo_entrypoint.sh
 RUN chmod +x /vexlo_entrypoint.sh
 
