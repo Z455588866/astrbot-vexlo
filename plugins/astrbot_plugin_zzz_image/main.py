@@ -120,12 +120,15 @@ class ZzzImagePlugin(Star):
         try:
             path = await self.generate(prompt)
             img_res = event.image_result(path)
+            # 图片和文案必须放在同一个结果里一次性返回：
+            # 工具里连续 yield 两个结果时，后面的文本结果会把图片结果覆盖掉，
+            # 导致只发出「图片生成好了～」而没有图。
+            img_res.message("图片生成好了～")
             logger.info(
                 "[zzz_image] 工具准备发送图片 chain=%s",
                 [(type(c).__name__, str(getattr(c, "file", ""))[:90]) for c in img_res.chain],
             )
             yield img_res
-            yield event.plain_result("图片生成好了～")
         except Exception as e:
             logger.exception("[zzz_image] LLM 工具生图失败")
             yield event.plain_result(f"生图失败：{e}")
