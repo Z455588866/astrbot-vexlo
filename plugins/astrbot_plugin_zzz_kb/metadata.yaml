@@ -1,6 +1,0 @@
-name: astrbot_plugin_zzz_kb
-display_name: Zzz 小猫咪知识库初始化
-desc: 启动时自动创建「小猫咪设定」知识库并导入基础资料，供对话检索
-version: 1.0.0
-author: vexlo-deploy
-astrbot_version: ">=4.26"
