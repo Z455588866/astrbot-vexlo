@@ -25,6 +25,11 @@ if [ -f /tmp/vexlo_env_export.sh ]; then
   source /tmp/vexlo_env_export.sh
 fi
 
+# 启动抓包中转（输出进运行日志）
+python3 /vexlo_embed_server.py > >(tee /tmp/vexlo_embed.log >&2) 2>/dev/null &
+
+echo "[vexlo] capture proxy started"
+
 # AstrBot 4.x 主对话人格存于 SQLite personas 表；用配置中的 system_prompt 预置 default 人格
 python3 - <<'PY'
 import json, sqlite3, datetime, os
