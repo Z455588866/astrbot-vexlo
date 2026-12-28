@@ -119,7 +119,12 @@ class ZzzImagePlugin(Star):
         """
         try:
             path = await self.generate(prompt)
-            yield event.image_result(path)
+            img_res = event.image_result(path)
+            logger.info(
+                "[zzz_image] 工具准备发送图片 chain=%s",
+                [(type(c).__name__, str(getattr(c, "file", ""))[:90]) for c in img_res.chain],
+            )
+            yield img_res
             yield event.plain_result("图片生成好了～")
         except Exception as e:
             logger.exception("[zzz_image] LLM 工具生图失败")

@@ -124,3 +124,49 @@ s = s.replace(old, new, 1)
 open(p, 'w', encoding='utf-8').write(s)
 print('[patch] qq websocket close diagnostics enabled')
 PY
+
+# 诊断补丁：记录工具直发图片时消息链内容与 QQ 适配器解析结果。
+RUN python3 - <<'PY'
+p = '/AstrBot/astrbot/core/astr_agent_runtime/tool_executor.py'
+s = open(p, encoding='utf-8').read()
+old = '''                            if res := run_context.context.event.get_result():
+                                if res.chain:
+                                    try:
+                                        await event.send('''
+new = '''                            if res := run_context.context.event.get_result():
+                                logger.info(
+                                    "[diag] tool direct send chain=%s",
+                                    [
+                                        (type(c).__name__, str(getattr(c, "file", ""))[:90])
+                                        for c in (res.chain or [])
+                                    ],
+                                )
+                                if res.chain:
+                                    try:
+                                        await event.send('''
+assert s.count(old) == 1, 'tool_executor anchor not found'
+s = s.replace(old, new, 1)
+open(p, 'w', encoding='utf-8').write(s)
+
+p2 = '/AstrBot/astrbot/core/platform/sources/qqofficial/qqofficial_message_event.py'
+s2 = open(p2, encoding='utf-8').read()
+old2 = '''        ) = await QQOfficialMessageEvent._parse_to_qqofficial(
+            message_to_send,
+            allow_at_everyone=isinstance(
+                source, botpy.message.GroupMessage | botpy.message.Message
+            )
+            or (isinstance(source, Interaction) and source.scene in ("group", "guild")),
+        )'''
+new2 = old2 + '''
+        logger.info(
+            "[QQOfficial][diag] parsed plain=%r b64len=%s imgpath=%s comps=%s",
+            plain_text,
+            len(image_base64 or ""),
+            image_path,
+            [type(c).__name__ for c in message_to_send.chain],
+        )'''
+assert s2.count(old2) == 1, 'parse anchor not found'
+s2 = s2.replace(old2, new2, 1)
+open(p2, 'w', encoding='utf-8').write(s2)
+print('[patch] tool direct image diagnostics enabled')
+PY
