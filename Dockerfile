@@ -105,3 +105,22 @@ s = s.replace(anchor_send, repl_send, 1)
 open(p, 'w', encoding='utf-8').write(s)
 print('[patch] qq group media diagnostics enabled')
 PY
+
+# 诊断补丁：记录 QQ WebSocket 断开（含关闭码），便于判断机器人是否“掉线收不到消息”。
+RUN python3 - <<'PY'
+p = '/AstrBot/astrbot/core/platform/sources/qqofficial/qqofficial_platform_adapter.py'
+s = open(p, encoding='utf-8').read()
+old = '''    async def on_closed(self, close_status_code, close_msg):
+        if self._client.is_shutting_down:'''
+new = '''    async def on_closed(self, close_status_code, close_msg):
+        logger.warning(
+            "[QQOfficial][diag] websocket closed code=%s msg=%s",
+            close_status_code,
+            close_msg,
+        )
+        if self._client.is_shutting_down:'''
+assert s.count(old) == 1, 'ws anchor not found'
+s = s.replace(old, new, 1)
+open(p, 'w', encoding='utf-8').write(s)
+print('[patch] qq websocket close diagnostics enabled')
+PY
