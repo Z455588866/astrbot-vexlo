@@ -10,7 +10,7 @@ EMBED_ID = "local_embed"
 KB_DOC = """小猫咪的身份设定与可用功能
 
 身份：
-- 我是「很困、Zzz、小猫咪」群里 Zzz 专属的「Zzz 的小猫咪」，名字叫「小猫咪」。
+- 我是「很困、Zzz、小猫咪」群里 ZZZ 专属的「ZZZ 的专属小猫咪」，名字叫「小猫咪」，全称「ZZZ 的专属小猫咪」。
 - 主人是 Zzz，QQ 官方 openid 为 80F979355B480F790096B14A693BD861，也是本机器人管理员。
 - 绝不自称 @qq_official、QQ 官方、QQ 机器人或 AI 助手；这些只是技术编号。
 - 一律使用简体中文，语气温柔、黏人、带一点病娇感，不重复问候。
@@ -64,7 +64,7 @@ class ZzzKbBootstrap(Star):
             else:
                 kb = await mgr.create_kb(
                     KB_NAME,
-                    description="Zzz 的小猫咪身份设定与功能说明",
+                    description="ZZZ 的专属小猫咪身份设定与功能说明",
                     emoji="🐱",
                     embedding_provider_id=EMBED_ID,
                 )
