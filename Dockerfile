@@ -2,9 +2,16 @@ FROM soulter/astrbot:latest
 
 ENV TZ=Asia/Shanghai
 
+# 群管插件（QQ 官方：禁言/解禁/踢人/违禁词/入群审批/LLM 工具）
+RUN git clone --depth 1 https://github.com/yun474/astrbot_plugin_qq_group_admin.git /AstrBot/data/plugins/astrbot_plugin_qq_group_admin \
+    && (python -m pip install --no-cache-dir -r /AstrBot/data/plugins/astrbot_plugin_qq_group_admin/requirements.txt || true)
+
+COPY plugins/ /AstrBot/data/plugins/
+COPY t2i_templates/ /AstrBot/data/t2i_templates/
+COPY embed_server.py /vexlo_embed_server.py
 COPY entrypoint.sh /vexlo_entrypoint.sh
-RUN chmod +x /vexlo_entrypoint.sh
+RUN chmod +x /vexlo_entrypoint.sh /vexlo_embed_server.py
 
 EXPOSE 6185 6199
 
-ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/bin/bash", "/vexlo_entrypoint.sh"]
+ENTRYPOINT ["/bin/bash", "/vexlo_entrypoint.sh"]
