@@ -39,19 +39,30 @@ class ZzzKbBootstrap(Star):
 
     async def _seed(self) -> None:
         try:
-            await asyncio.sleep(3)
+            # 延后启动，等 QQ 平台先连上、核心知识库初始化彻底完成，避免抢锁和阻塞事件循环
+            await asyncio.sleep(20)
             mgr = getattr(self.context, "kb_manager", None)
             if mgr is None:
                 logger.warning("[zzz_kb] 未找到 kb_manager，跳过知识库初始化")
                 return
-            # 等待核心生命周期完成 kb_manager.initialize()（建立 kb_db / load_kbs）
-            for _ in range(40):
-                if getattr(mgr, "kb_db", None) is not None:
+            # 等待核心生命周期完成 kb_manager.initialize()（建立 kb_db / retrieval_manager / load_kbs）
+            for _ in range(90):
+                if (
+                    getattr(mgr, "kb_db", None) is not None
+                    and getattr(mgr, "retrieval_manager", None) is not None
+                ):
                     break
                 await asyncio.sleep(1)
-            if getattr(mgr, "kb_db", None) is None:
+            if getattr(mgr, "kb_db", None) is None or getattr(mgr, "retrieval_manager", None) is None:
                 logger.warning("[zzz_kb] kb_manager 未就绪，跳过")
                 return
+            # 在线程里预热 jieba 词典，避免同步分词阻塞事件循环导致 QQ 掉线
+            try:
+                import jieba
+
+                await asyncio.to_thread(jieba.initialize)
+            except Exception:
+                pass
             existing = await mgr.get_kb_by_name(KB_NAME)
             if existing:
                 try:
@@ -68,11 +79,18 @@ class ZzzKbBootstrap(Star):
                     emoji="🐱",
                     embedding_provider_id=EMBED_ID,
                 )
-            await kb.upload_document(
-                "小猫咪设定.txt",
-                KB_DOC.encode("utf-8"),
-                "txt",
-            )
+            for attempt in range(5):
+                try:
+                    await kb.upload_document(
+                        "小猫咪设定.txt",
+                        KB_DOC.encode("utf-8"),
+                        "txt",
+                    )
+                    break
+                except Exception as upload_err:
+                    if attempt == 4 or "locked" not in str(upload_err).lower():
+                        raise
+                    await asyncio.sleep(3)
             logger.info("[zzz_kb] 已创建并导入知识库 %s", KB_NAME)
         except Exception as e:
             logger.warning("[zzz_kb] 知识库初始化失败: %s", e)
