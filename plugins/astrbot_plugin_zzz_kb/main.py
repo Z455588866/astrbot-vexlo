@@ -44,7 +44,7 @@ class ZzzKbBootstrap(Star):
             if mgr is None:
                 logger.warning("[zzz_kb] 未找到 kb_manager，跳过知识库初始化")
                 return
-            existing = await mgr.kb_db.get_kb_by_name(KB_NAME)
+            existing = await mgr.get_kb_by_name(KB_NAME)
             if existing:
                 logger.info("[zzz_kb] 知识库 %s 已存在，跳过", KB_NAME)
                 return
