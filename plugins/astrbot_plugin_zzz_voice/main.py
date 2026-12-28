@@ -22,6 +22,18 @@ class ZzzVoice(Star):
         text = "".join(c.text for c in result.chain if isinstance(c, Plain)).strip()
         if len(text) < 2:
             return
+        # 错误提示不要念出来（避免把 429/异常信息合成语音）
+        if any(
+            marker in text
+            for marker in (
+                "LLM 响应错误",
+                "All chat models failed",
+                "Error code",
+                "Traceback",
+                "发生错误",
+            )
+        ):
+            return
         asyncio.create_task(self._speak_later(event, text))
 
     async def _speak_later(self, event, text: str) -> None:
