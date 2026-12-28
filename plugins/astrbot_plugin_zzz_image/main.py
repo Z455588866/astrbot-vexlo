@@ -77,6 +77,11 @@ class ZzzImagePlugin(Star):
                 img.raise_for_status()
                 with open(path, "wb") as f:
                     f.write(img.content)
+                logger.info(
+                    "[zzz_image] 生成成功 path=%s size=%s bytes",
+                    path,
+                    len(img.content),
+                )
                 return path
             b64 = item.get("b64_json")
             if b64:

@@ -33,3 +33,75 @@ assert old in s, 'patch anchor not found'
 open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 print('[patch] text-only content parts flatten enabled')
 PY
+
+# 诊断补丁：记录 QQ 群富媒体（图片）上传结果与发送接口返回值，用于定位「大群图片不显示」。
+RUN python3 - <<'PY'
+p = '/AstrBot/astrbot/core/platform/sources/qqofficial/qqofficial_message_event.py'
+s = open(p, encoding='utf-8').read()
+
+anchor_upload = '''        if not isinstance(result, dict):
+            raise RuntimeError(
+                f"Failed to upload image, response is not dict: {result}"
+            )
+
+        return Media(
+            file_uuid=result["file_uuid"],
+            file_info=result["file_info"],
+            ttl=result.get("ttl", 0),
+        )'''
+repl_upload = '''        if not isinstance(result, dict):
+            raise RuntimeError(
+                f"Failed to upload image, response is not dict: {result}"
+            )
+
+        logger.info(
+            "[QQOfficial][diag] upload image ok uuid=%s ttl=%s b64len=%s",
+            result.get("file_uuid"),
+            result.get("ttl"),
+            len(image_base64),
+        )
+        return Media(
+            file_uuid=result["file_uuid"],
+            file_info=result["file_info"],
+            ttl=result.get("ttl", 0),
+        )'''
+assert s.count(anchor_upload) == 1, 'upload anchor not found'
+s = s.replace(anchor_upload, repl_upload, 1)
+
+anchor_send = '''                ret = await self._send_with_markdown_fallback(
+                    send_func=lambda retry_payload: self.bot.api.post_group_message(
+                        group_openid=source.group_openid,  # type: ignore
+                        **retry_payload,
+                    ),
+                    payload=payload,
+                    plain_text=plain_text,
+                    stream=stream,
+                )'''
+repl_send = '''                logger.info(
+                    "[QQOfficial][diag] group send msg_type=%s has_media=%s content=%r msg_seq=%s has_msg_id=%s",
+                    payload.get("msg_type"),
+                    bool(payload.get("media")),
+                    payload.get("content"),
+                    payload.get("msg_seq"),
+                    bool(payload.get("msg_id")),
+                )
+                try:
+                    ret = await self._send_with_markdown_fallback(
+                        send_func=lambda retry_payload: self.bot.api.post_group_message(
+                            group_openid=source.group_openid,  # type: ignore
+                            **retry_payload,
+                        ),
+                        payload=payload,
+                        plain_text=plain_text,
+                        stream=stream,
+                    )
+                    logger.info("[QQOfficial][diag] group send ok ret=%s", ret)
+                except Exception as _diag_err:
+                    logger.error("[QQOfficial][diag] group send FAILED: %r", _diag_err)
+                    raise'''
+assert s.count(anchor_send) == 1, 'send anchor not found'
+s = s.replace(anchor_send, repl_send, 1)
+
+open(p, 'w', encoding='utf-8').write(s)
+print('[patch] qq group media diagnostics enabled')
+PY
