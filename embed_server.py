@@ -29,10 +29,42 @@ def embed(text: str) -> list[float]:
 
 
 class Handler(BaseHTTPRequestHandler):
+
+    def _proxy_chat(self, body: dict):
+        """诊断用：把完整请求打到运行日志，再透明转发给智谱。"""
+        import urllib.request as _ur
+        print("===CHAT_REQUEST_BEGIN===", flush=True)
+        print(json.dumps(body, ensure_ascii=False), flush=True)
+        print("===CHAT_REQUEST_END===", flush=True)
+        auth = self.headers.get("Authorization", "")
+        req = _ur.Request(
+            "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": auth, "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with _ur.urlopen(req, timeout=120) as up:
+                raw = up.read()
+                code = up.status
+                ctype = up.headers.get("Content-Type", "application/json")
+        except Exception as e:
+            code = 502
+            ctype = "application/json"
+            raw = json.dumps({"error": {"message": str(e)}}).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length) or b"{}")
+            if self.path.rstrip("/").endswith("/chat/completions"):
+                self._proxy_chat(body)
+                return
             inp = body.get("input", "")
             items = inp if isinstance(inp, list) else [inp]
             model = body.get("model", "local-ngram-256")
@@ -76,22 +108,3 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ThreadingHTTPServer(("127.0.0.1", 8099), Handler).serve_forever()
-
-# --- 诊断用：透明转发 chat completions 并把完整请求打印到运行日志 ---
-from flask import request as _req, Response as _Resp
-import json as _json
-
-@app.route("/v1/chat/completions", methods=["POST"])
-def debug_chat_completions():
-    body = _req.get_json(force=True, silent=True) or {}
-    print("===CHAT_REQUEST_BEGIN===", flush=True)
-    print(_json.dumps(body, ensure_ascii=False), flush=True)
-    print("===CHAT_REQUEST_END===", flush=True)
-    import requests as _rq
-    headers = {k: v for k, v in _req.headers.items() if k.lower() in ("authorization", "content-type")}
-    try:
-        up = _rq.post("https://open.bigmodel.cn/api/paas/v4/chat/completions",
-                      headers=headers, json=body, timeout=120)
-        return _Resp(up.content, status=up.status_code, content_type=up.headers.get("content-type", "application/json"))
-    except Exception as e:
-        return _json.dumps({"error": str(e)}), 500
