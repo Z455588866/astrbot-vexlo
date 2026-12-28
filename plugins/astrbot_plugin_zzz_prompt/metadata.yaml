@@ -1,0 +1,6 @@
+name: astrbot_plugin_zzz_prompt
+display_name: Zzz 提示词保障
+desc: 确保 @ 机器人的消息文字完整进入模型提示词，并记录每次请求的提示词
+version: 1.0.0
+author: vexlo-deploy
+astrbot_version: ">=4.26"
