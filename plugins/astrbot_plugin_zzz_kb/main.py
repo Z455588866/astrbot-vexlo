@@ -44,6 +44,14 @@ class ZzzKbBootstrap(Star):
             if mgr is None:
                 logger.warning("[zzz_kb] 未找到 kb_manager，跳过知识库初始化")
                 return
+            # 等待核心生命周期完成 kb_manager.initialize()（建立 kb_db / load_kbs）
+            for _ in range(40):
+                if getattr(mgr, "kb_db", None) is not None:
+                    break
+                await asyncio.sleep(1)
+            if getattr(mgr, "kb_db", None) is None:
+                logger.warning("[zzz_kb] kb_manager 未就绪，跳过")
+                return
             existing = await mgr.get_kb_by_name(KB_NAME)
             if existing:
                 logger.info("[zzz_kb] 知识库 %s 已存在，跳过", KB_NAME)
