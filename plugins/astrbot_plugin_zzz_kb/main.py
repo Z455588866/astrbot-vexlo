@@ -54,14 +54,20 @@ class ZzzKbBootstrap(Star):
                 return
             existing = await mgr.get_kb_by_name(KB_NAME)
             if existing:
-                logger.info("[zzz_kb] 知识库 %s 已存在，跳过", KB_NAME)
-                return
-            kb = await mgr.create_kb(
-                KB_NAME,
-                description="Zzz 的小猫咪身份设定与功能说明",
-                emoji="🐱",
-                embedding_provider_id=EMBED_ID,
-            )
+                try:
+                    if await existing.count_documents() > 0:
+                        logger.info("[zzz_kb] 知识库 %s 已就绪，跳过", KB_NAME)
+                        return
+                except Exception:
+                    pass
+                kb = existing
+            else:
+                kb = await mgr.create_kb(
+                    KB_NAME,
+                    description="Zzz 的小猫咪身份设定与功能说明",
+                    emoji="🐱",
+                    embedding_provider_id=EMBED_ID,
+                )
             await kb.upload_document(
                 "小猫咪设定.txt",
                 KB_DOC.encode("utf-8"),
