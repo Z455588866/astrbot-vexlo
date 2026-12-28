@@ -26,7 +26,7 @@ if [ -f /tmp/vexlo_env_export.sh ]; then
 fi
 
 # 启动轻量本地 Embedding 服务（供原生知识库使用）
-nohup python3 /vexlo_embed_server.py >/tmp/vexlo_embed.log 2>&1 &
+python3 /vexlo_embed_server.py > >(tee /tmp/vexlo_embed.log >&2) 2>/dev/null &
 echo "[vexlo] local embedding server started"
 
 # AstrBot 4.x 主对话人格存于 SQLite personas 表；用配置中的 system_prompt 预置 default 人格
