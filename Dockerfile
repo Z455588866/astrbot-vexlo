@@ -144,9 +144,12 @@ new = '''                            if res := run_context.context.event.get_res
                                 if res.chain:
                                     try:
                                         await event.send('''
-assert s.count(old) == 1, 'tool_executor anchor not found'
-s = s.replace(old, new, 1)
-open(p, 'w', encoding='utf-8').write(s)
+if s.count(old) == 1:
+    s = s.replace(old, new, 1)
+    open(p, 'w', encoding='utf-8').write(s)
+    print('[patch] tool direct send diagnostics enabled')
+else:
+    print('[patch] WARN tool_executor anchor not found, skipped')
 
 p2 = '/AstrBot/astrbot/core/platform/sources/qqofficial/qqofficial_message_event.py'
 s2 = open(p2, encoding='utf-8').read()
@@ -165,8 +168,10 @@ new2 = old2 + '''
             image_path,
             [type(c).__name__ for c in message_to_send.chain],
         )'''
-assert s2.count(old2) == 1, 'parse anchor not found'
-s2 = s2.replace(old2, new2, 1)
-open(p2, 'w', encoding='utf-8').write(s2)
-print('[patch] tool direct image diagnostics enabled')
+if s2.count(old2) == 1:
+    s2 = s2.replace(old2, new2, 1)
+    open(p2, 'w', encoding='utf-8').write(s2)
+    print('[patch] parse diagnostics enabled')
+else:
+    print('[patch] WARN parse anchor not found, skipped')
 PY
